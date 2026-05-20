@@ -48,7 +48,7 @@ class AttendanceRepositoryTest extends RepositoryTestSupport {
 
     private User newUser(Department dept, String prefix) {
         return User.builder().department(dept)
-                .employeeNumber(prefix + "-" + System.nanoTime())
+                .employeeNumber(prefix + "-" + (System.nanoTime() % 1_000_000_000L))
                 .employeeName(prefix).employeeEmail(prefix + "-" + System.nanoTime() + "@grown.com")
                 .password("p").role(UserRole.USER).position("사원")
                 .status(UserStatus.ACTIVE).hiredAt(LocalDate.now()).build();

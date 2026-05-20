@@ -31,7 +31,7 @@ class AssetRepositoryTest extends RepositoryTestSupport {
         Department dept = Department.builder().deptName("ART팀-" + System.nanoTime()).build();
         em.persist(dept);
         userA = User.builder().department(dept)
-                .employeeNumber("ART-U-" + System.nanoTime())
+                .employeeNumber("ART-U-" + (System.nanoTime() % 1_000_000_000L))
                 .employeeName("자산테스터").employeeEmail("art-" + System.nanoTime() + "@grown.com")
                 .password("pw").role(UserRole.USER).position("사원")
                 .status(UserStatus.ACTIVE).hiredAt(LocalDate.now()).build();

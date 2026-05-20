@@ -19,7 +19,7 @@ class DepartmentRepositoryTest extends RepositoryTestSupport {
     @Test
     @DisplayName("existsByDeptName: V2 시드 부서명이면 true")
     void existsByDeptName_seeded_true() {
-        assertThat(departmentRepository.existsByDeptName("개발팀")).isTrue();
+        assertThat(departmentRepository.existsByDeptName("개발팀 (더미)")).isTrue();
         assertThat(departmentRepository.existsByDeptName("없는팀")).isFalse();
     }
 

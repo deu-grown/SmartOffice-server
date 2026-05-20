@@ -75,7 +75,7 @@ class AccessLogRepositoryTest extends RepositoryTestSupport {
 
     private User newUser(Department d, String prefix) {
         return User.builder().department(d)
-                .employeeNumber(prefix + "-" + System.nanoTime())
+                .employeeNumber(prefix + "-" + (System.nanoTime() % 1_000_000_000L))
                 .employeeName(prefix).employeeEmail(prefix + "-" + System.nanoTime() + "@grown.com")
                 .password("pw").role(UserRole.USER).position("사원")
                 .status(UserStatus.ACTIVE).hiredAt(LocalDate.now()).build();

@@ -36,7 +36,7 @@ class ParkingServiceIntegrationTest extends AbstractContainerTest {
     void zoneSummary_floorB1() {
         ParkingZoneSummaryResponse res = parkingService.getZoneSummary(8L);
 
-        assertThat(res.getZoneName()).isEqualTo("지하1층");
+        assertThat(res.getZoneName()).isEqualTo("지하1층 (더미)");
         assertThat(res.getTotalSpots()).isEqualTo(15);
         assertThat(res.getTotalSpots())
                 .isEqualTo(res.getOccupiedSpots() + res.getAvailableSpots());
@@ -48,7 +48,7 @@ class ParkingServiceIntegrationTest extends AbstractContainerTest {
     void zoneMap_floorB2() {
         ParkingZoneMapResponse res = parkingService.getZoneMap(9L);
 
-        assertThat(res.getZoneName()).isEqualTo("지하2층");
+        assertThat(res.getZoneName()).isEqualTo("지하2층 (더미)");
         assertThat(res.getSpots()).hasSize(10);
         assertThat(res.getSpots())
                 .allSatisfy(s -> {

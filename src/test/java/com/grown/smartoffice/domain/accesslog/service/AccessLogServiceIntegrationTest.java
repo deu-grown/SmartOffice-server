@@ -92,6 +92,6 @@ class AccessLogServiceIntegrationTest extends AbstractContainerTest {
         // Then
         assertThat(result.getLogs()).isNotEmpty();
         assertThat(result.getLogs().get(0).getAuthResult()).isEqualTo("APPROVED");
-        assertThat(result.getLogs().get(0).getUserName()).isEqualTo("이순신");
+        assertThat(result.getLogs().get(0).getUserName()).isEqualTo("이순신 (더미)");
     }
 }
