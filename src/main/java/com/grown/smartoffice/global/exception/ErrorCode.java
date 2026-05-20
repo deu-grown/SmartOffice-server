@@ -22,6 +22,7 @@ public enum ErrorCode {
     ACCESS_DENIED(403, "접근 권한이 없습니다."),
     REFRESH_TOKEN_EXPIRED(403, "Refresh Token이 만료되었습니다. 다시 로그인해주세요."),
     NFC_CARD_EXPIRED(403, "만료된 NFC 카드입니다."),
+    CONTROL_COMMAND_FORBIDDEN_FOR_USER(403, "USER 권한은 조명·팬만 제어할 수 있습니다."),
 
     // ── 404 Not Found ────────────────────────────────────
     USER_NOT_FOUND(404, "사용자를 찾을 수 없습니다."),

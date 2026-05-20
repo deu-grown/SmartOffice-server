@@ -19,7 +19,7 @@
 - **Cache**: Redis 7
 - **ORM**: Spring Data JPA (JpaRepository + @Query JPQL/nativeQuery)
 - **인증**: Spring Security + JWT (Access 30분 / Refresh 7일)
-- **마이그레이션**: Flyway (V1 스키마 / V2 초기 데이터 / V3 개발 샘플 데이터 / V4 주차·자산·전력 테이블 / V5 통합 테스트 더미데이터 / V6 NFC 카드 상태 컬럼 추가 / V7 전력·예약 시드 / V8 시연용 풍부한 더미데이터 / V9 access_logs ALLOW→APPROVED 통일 / V10 parking_spots 좌표 UNIQUE 제약 / V11 vehicle 테이블 / V12 parking_reservation 테이블 / V13 guests 테이블 / V14 user_preferences 테이블)
+- **마이그레이션**: Flyway (V1 스키마 / V2 초기 데이터 / V3 개발 샘플 데이터 / V4 주차·자산·전력 테이블 / V5 통합 테스트 더미데이터 / V6 NFC 카드 상태 컬럼 추가 / V7 전력·예약 시드 / V8 시연용 풍부한 더미데이터 / V9 access_logs ALLOW→APPROVED 통일 / V10 parking_spots 좌표 UNIQUE 제약 / V11 vehicle 테이블 / V12 parking_reservation 테이블 / V13 guests 테이블 / V14 user_preferences 테이블 / V15 조명 장치 시드 / V16 시드 데이터 더미 표기 / V17 zones.reservable 컬럼 + 회의실 분류 일관화 / V18 급여 더미 보강(ACTIVE USER 3·4·5월 CONFIRMED) / V19 시드 정합성 정리)
 - **IoT 통신**: MQTT (Eclipse Paho 1.2.5, QoS Level 1)
 - **API 문서**: Springdoc OpenAPI 3.0.2 (Swagger UI: `/swagger-ui.html`)
 - **인프라**: AWS EC2 t3.small, Docker, GitHub Actions CI/CD
@@ -169,13 +169,13 @@ ApiResponse<T> {
 | `attendance` | 태그 기록, 조회, 수동 보정, 배치 집계, 스케줄러 |
 | `salary` | 급여 설정 CRUD, 월별 산출, 확정, 조회 |
 | `accesslog` | NFC 태그 처리, MQTT 수신(`AccessLogMqttListener`), 전체/내 출입 로그 조회 (zoneId·userId·authResult·direction·날짜 범위 필터, 페이지네이션) |
-| `zone` | 구역 CRUD, 계층 트리 조회 |
+| `zone` | 구역 CRUD, 계층 트리 조회, 예약 가능 구역 조회(`GET /zones/reservable`, 일반 사용자 허용) |
 | `dashboard` | 전체 요약·센서 현황·근태 현황·출입 기록 API (4개) |
 | `asset` | 자산 CRUD 5개 API (자산 관리 대장) |
 | `device` | 장치 CRUD 5개 API, DeviceStatus enum, MQTT 토픽 자동 생성 |
 | `nfccard` | NFC 카드 CRUD 5개 API, NfcCardStatus enum, 출입 로그 보유 카드 삭제 방지 |
-| `sensor` | 센서 로그 수신·최신·이력 조회 API 3개, `SensorMqttListener` (MQTT 수신) |
-| `control` | 제어 명령 발송·상세·이력 API 3개, MQTT 발송, ControlStatus enum |
+| `sensor` | 센서 로그 수신·최신·이력 조회 API 3개, `SensorMqttListener` (MQTT 수신). 최신·이력 조회는 USER+ 허용 (앱 온/습도 화면용) |
+| `control` | 제어 명령 발송·상세·이력 API 3개, MQTT 발송, ControlStatus enum. 조회는 USER+ 허용, 발송은 USER 권한자에게 LIGHT·FAN 만 허용 / AC·DOOR_LOCK·SET_TEMPERATURE 는 ADMIN 전용 (`ControlService` 내부 화이트리스트 분기) |
 | `reservation` | 예약 CRUD 8개 API, NFC 체크인, 구역별·내 예약 조회, 시간 중복 검증 |
 | `power` | 전력 관리 5개 API (실시간·시간별 이력·월 요금 조회·요금 수동 산출), sensor_logs 집계 |
 | `parking` | 주차면 CRUD 4개 API + 구역별 현황·지도 2개 API + IoT 점유 상태 업데이트 1개 API, SpotType/SpotStatus enum, deviceId 일치 검증 / 주차 예약(`ParkingReservation`) CRUD 5개 API, 예약 상태 RESERVED·PARKED·EXITED |

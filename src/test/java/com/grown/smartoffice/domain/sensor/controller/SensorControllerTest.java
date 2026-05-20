@@ -82,12 +82,25 @@ class SensorControllerTest {
     }
 
     @Test
-    @DisplayName("구역별 최신 데이터 조회 - EMPLOYEE 거부")
+    @DisplayName("구역별 최신 데이터 조회 - EMPLOYEE 허용 (USER+)")
     @WithMockEmployeeUser
-    void getLatestData_asEmployee_forbidden() throws Exception {
+    void getLatestData_asEmployee_allowed() throws Exception {
+        SensorDataDto data = SensorDataDto.builder()
+                .sensorType("TEMPERATURE")
+                .value(new BigDecimal("25.5"))
+                .unit("°C")
+                .timestamp(LocalDateTime.now())
+                .build();
+
+        given(sensorService.getLatestData(1L)).willReturn(SensorLatestResponse.builder()
+                .zoneId(1L)
+                .sensorDataList(List.of(data))
+                .build());
+
         mockMvc.perform(get("/api/v1/sensors/latest")
                         .param("zoneId", "1"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.searchQuery.zoneId").value(1));
     }
 
     @Test

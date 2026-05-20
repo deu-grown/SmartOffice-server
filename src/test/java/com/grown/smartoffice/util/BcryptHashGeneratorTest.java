@@ -34,4 +34,17 @@ class BcryptHashGeneratorTest {
         }
         System.out.println("=====================================\n");
     }
+
+    @Test
+    @Disabled("V8 EMP007~012 사번=비번 정정용 해시 — V19에 박은 뒤 재실행 불필요")
+    void printV8EmployeeHashes() {
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+        String[] passwords = {"EMP007", "EMP008", "EMP009", "EMP010", "EMP011", "EMP012"};
+
+        System.out.println("\n==== V8 EMPLOYEE PASSWORD HASHES ====");
+        for (String pwd : passwords) {
+            System.out.println(pwd + " -> " + encoder.encode(pwd));
+        }
+        System.out.println("=====================================\n");
+    }
 }

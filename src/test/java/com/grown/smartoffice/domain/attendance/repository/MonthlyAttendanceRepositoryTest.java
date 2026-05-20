@@ -68,9 +68,15 @@ class MonthlyAttendanceRepositoryTest extends RepositoryTestSupport {
         em.clear();
 
         List<MonthlyAttendance> result = monthlyAttendanceRepository.findAllByYearAndMonth(2026, 3);
-        assertThat(result).isNotEmpty();
-        // user fetch 검증 — Lazy proxy가 아닌 실제 객체
-        assertThat(result.get(0).getUser().getEmployeeName()).isEqualTo("월간");
+        // user fetch 검증 — Lazy proxy가 아닌 실제 객체. V18 시드와 섞이지 않도록
+        // 본 테스트 픽스처 user("월간") 행만 골라 검증.
+        assertThat(result.stream()
+                .filter(m -> m.getUser().getUserId().equals(userA.getUserId()))
+                .findFirst())
+                .isPresent()
+                .get()
+                .extracting(m -> m.getUser().getEmployeeName())
+                .isEqualTo("월간");
     }
 
     @Test
