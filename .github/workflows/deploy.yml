@@ -57,4 +57,5 @@ jobs:
               -e MQTT_BROKER_HOST=${{ secrets.MQTT_BROKER_HOST }} \
               -e MQTT_USERNAME=${{ secrets.MQTT_USERNAME }} \
               -e MQTT_PASSWORD=${{ secrets.MQTT_PASSWORD }} \
+              -e CORS_ALLOWED_ORIGINS=${{ secrets.CORS_ALLOWED_ORIGINS }} \
               ${{ secrets.DOCKERHUB_USERNAME }}/smartoffice-server:latest
