@@ -663,6 +663,80 @@ ALTER TABLE parking_spots
 
 ---
 
+## (중) SpringDoc 운영 노출 차단 — `/v3/api-docs`, `/swagger-ui.html` 비활성화
+
+**근거**
+- 운영 EC2 부팅 로그에 SpringDoc 자체 경고가 그대로 떠 있다:
+  ```
+  SpringDoc /v3/api-docs endpoint is enabled by default. To disable it in production, set the property 'springdoc.api-docs.enabled=false'
+  SpringDoc /swagger-ui.html endpoint is enabled by default. To disable it in production, set the property 'springdoc.swagger-ui.enabled=false'
+  ```
+- 결과적으로 운영 도메인 (예: `https://<host>/swagger-ui.html`) 에서 전체 API 명세와 시도 폼이 외부에 그대로 노출되어 있다. 인증 우회는 아니지만 엔드포인트 enumeration·페이로드 형상 노출로 공격 표면을 키운다.
+- 본 캡스톤은 시연·데모 단계이므로 즉시 차단은 보류 가능하지만, 발표·외부 시연 전에는 반드시 처리해야 한다.
+
+**제안 범위**
+- `application-prod.yml` 에 다음 두 줄 추가:
+  ```yaml
+  springdoc:
+    api-docs:
+      enabled: false
+    swagger-ui:
+      enabled: false
+  ```
+- `application.yml` / `application-local.yml` 에서는 그대로 두어 개발 편의 유지.
+
+**우선순위**: 중 — 데모 단계라 즉시 차단 보류. 공식 시연·외부 시연 전 반드시 적용.
+
+**출처 세션**: CD CORS env 수정 후 운영 부팅 로그 점검 (2026-05-20).
+
+---
+
+## (하) `spring.jpa.open-in-view: false` 명시 — OSIV 경고 제거
+
+**근거**
+- 운영 부팅 로그 WARN:
+  ```
+  spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+  ```
+- 본 백엔드는 REST API 만 제공해 view 렌더링 경로가 없으므로 OSIV 가 켜져 있어도 실질적인 N+1 위험은 없다. 다만 OSIV 가 켜져 있으면 트랜잭션 경계 밖에서 lazy 로딩이 일어날 수 있어 서비스 레이어의 트랜잭션 계약이 흐려질 수 있고, 베스트 프랙티스상 명시적으로 끄는 것이 권장된다.
+
+**제안 범위**
+- `application.yml` 에 추가:
+  ```yaml
+  spring:
+    jpa:
+      open-in-view: false
+  ```
+- 전체 도메인을 한 번 스모크 테스트해 lazy 초기화 예외가 발생하는 경로가 없는지 확인.
+
+**우선순위**: 하 — 동작에는 영향 없음. 경고 제거 + 계약 명확화 목적.
+
+**출처 세션**: CD CORS env 수정 후 운영 부팅 로그 점검 (2026-05-20).
+
+---
+
+## (하) Spring Data Redis 가 JPA repository 를 오스캔하는 INFO 로그 21줄 도배
+
+**근거**
+- 운영 부팅 로그에 모든 JPA repository (`UserRepository`, `AssetRepository`, ...) 에 대해 다음 INFO 가 21줄 도배된다:
+  ```
+  Spring Data Redis - Could not safely identify store assignment for repository candidate interface ...;
+  If you want this repository to be a Redis repository, consider annotating your entities with @RedisHash ...
+  ```
+- 직후 `Finished Spring Data repository scanning ... Found 0 Redis repository interfaces.` 로 결국 0건이 등록되므로 **동작상 문제는 없다**. 다만 부팅 로그가 시끄러워 실제 문제 메시지를 묻을 수 있다.
+- 원인은 Spring Data Redis 가 base package 를 좁히지 않은 상태에서 전체 `com.grown.smartoffice` 를 스캔하기 때문. 현재 Redis 사용처는 `RefreshTokenRepository` (직접 `StringRedisTemplate` 사용) 뿐이므로 실제로 Spring Data Redis repository 가 필요한 인터페이스는 없다.
+
+**제안 범위**
+- 옵션 A (권장): 의존성에서 `spring-boot-starter-data-redis` 의 자동 repository 스캔만 비활성화. `@SpringBootApplication(exclude = RedisRepositoriesAutoConfiguration.class)` 추가.
+- 옵션 B: `@EnableRedisRepositories(basePackages = "com.grown.smartoffice.redis.repository")` 같이 빈 전용 패키지로 좁혀 둠.
+- 옵션 C: 그대로 둠 (현재 상태).
+
+**우선순위**: 하 — 로그 노이즈만. 실제 동작 OK.
+
+**출처 세션**: CD CORS env 수정 후 운영 부팅 로그 점검 (2026-05-20).
+
+---
+
 ## 검증 노트 (2026-05-14)
 
 본 통합 작업의 인증 도메인 마이그레이션 시점에 로컬 백엔드(`./gradlew bootRun` · 8080) 응답을 curl 로 직접 검증했다.

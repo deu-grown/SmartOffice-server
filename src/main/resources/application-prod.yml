@@ -27,6 +27,9 @@ spring:
 
 server:
   port: 8080
+  # 리버스 프록시(Cloudflare/Nginx 등) 뒤에서 X-Forwarded-Proto·Host 헤더를 신뢰하도록 한다.
+  # 미설정 시 HTTPS 종단이 프록시에서 끊겨 Spring 이 http:// 스킴으로 인식 — OAuth 리다이렉트/쿠키/링크 생성 시 문제 발생.
+  forward-headers-strategy: native
 
 jwt:
   secret: ${JWT_SECRET}
@@ -38,7 +41,9 @@ app:
   refresh-cookie:
     # 운영 환경은 HTTPS — Secure 쿠키 강제
     secure: true
-    same-site: Lax
+    # 프론트(Vercel: *.vercel.app)와 백엔드(api.sjparkx1129.com)가 서로 다른 사이트(eTLD+1 불일치).
+    # 크로스 사이트 XHR 에 refreshToken 쿠키를 실으려면 SameSite=None + Secure 조합이 필수.
+    same-site: None
 
 mqtt:
   enabled: true
