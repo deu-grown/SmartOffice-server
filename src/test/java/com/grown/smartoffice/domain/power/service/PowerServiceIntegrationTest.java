@@ -35,7 +35,7 @@ class PowerServiceIntegrationTest extends AbstractContainerTest {
         PowerHourlyResponse res = powerService.getHourlyHistory(5L, null, null, null);
 
         assertThat(res.getZoneId()).isEqualTo(5L);
-        assertThat(res.getZoneName()).isEqualTo("개발팀 좌석");
+        assertThat(res.getZoneName()).isEqualTo("개발팀 좌석 (더미)");
         assertThat(res.getLogs()).isNotNull();
         // V7/V8 시드 device 9(개발팀 전력미터) 의 hourly 집계가 1건 이상 존재
         // hourAt 패턴 'yyyy-MM-dd'T'HH:00:00' 정상 LocalDateTime 매핑 확인

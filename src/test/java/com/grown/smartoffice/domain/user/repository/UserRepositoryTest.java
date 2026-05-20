@@ -56,7 +56,7 @@ class UserRepositoryTest extends RepositoryTestSupport {
         Optional<User> user = userRepository.findByEmployeeEmailWithDept("admin@grown.com");
 
         assertThat(user).isPresent();
-        assertThat(user.get().getDepartment().getDeptName()).isEqualTo("개발팀");
+        assertThat(user.get().getDepartment().getDeptName()).isEqualTo("개발팀 (더미)");
     }
 
     @Test
