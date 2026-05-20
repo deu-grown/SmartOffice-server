@@ -16,6 +16,7 @@ public class ZoneCreateResponse {
     private ZoneType zoneType;
     private Long parentId;
     private String description;
+    private boolean reservable;
     private LocalDateTime createdAt;
 
     public static ZoneCreateResponse from(Zone zone) {
@@ -25,6 +26,7 @@ public class ZoneCreateResponse {
                 .zoneType(zone.getZoneType())
                 .parentId(zone.getParent() != null ? zone.getParent().getZoneId() : null)
                 .description(zone.getZoneDescription())
+                .reservable(zone.isReservable())
                 .createdAt(zone.getCreatedAt())
                 .build();
     }

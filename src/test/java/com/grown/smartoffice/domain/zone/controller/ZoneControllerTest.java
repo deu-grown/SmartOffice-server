@@ -57,6 +57,40 @@ class ZoneControllerTest {
 
     // ── 목록 조회 ──────────────────────────────────────────
 
+    // ── 예약 가능 구역 조회 (일반 사용자 접근 가능) ──────────────
+
+    @Test
+    @DisplayName("GET /zones/reservable — 인증 없음 → 401")
+    void reservable_noAuth_401() throws Exception {
+        mockMvc.perform(get("/api/v1/zones/reservable"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("GET /zones/reservable — EMPLOYEE → 200 (class-level ADMIN 오버라이드)")
+    @WithMockEmployeeUser
+    void reservable_asEmployee_200() throws Exception {
+        given(zoneService.getReservableZones()).willReturn(List.of(
+                ZoneListItemResponse.builder().id(2L).name("회의실A").zoneType(ZoneType.ROOM).reservable(true).build(),
+                ZoneListItemResponse.builder().id(10L).name("회의실C").zoneType(ZoneType.ROOM).reservable(true).build()));
+
+        mockMvc.perform(get("/api/v1/zones/reservable"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].name").value("회의실A"))
+                .andExpect(jsonPath("$.data[0].reservable").value(true))
+                .andExpect(jsonPath("$.data[1].reservable").value(true));
+    }
+
+    @Test
+    @DisplayName("GET /zones/reservable — ADMIN → 200")
+    @WithMockAdminUser
+    void reservable_asAdmin_200() throws Exception {
+        given(zoneService.getReservableZones()).willReturn(List.of());
+
+        mockMvc.perform(get("/api/v1/zones/reservable"))
+                .andExpect(status().isOk());
+    }
+
     @Test
     @DisplayName("GET /zones — ADMIN → 200, 목록 반환")
     @WithMockAdminUser

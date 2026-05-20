@@ -142,6 +142,75 @@ class ZoneServiceTest {
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.INVALID_ZONE_HIERARCHY);
     }
 
+    // ── reservable ──────────────────────────────────────
+
+    @Test
+    @DisplayName("getReservableZones — reservable=true 인 zone만 반환")
+    void getReservableZones_returnsOnlyReservable() {
+        Zone meetingA = Zone.builder().zoneName("회의실A").zoneType(ZoneType.ROOM).reservable(true).build();
+        Zone meetingB = Zone.builder().zoneName("회의실B").zoneType(ZoneType.ROOM).reservable(true).build();
+        ReflectionTestUtils.setField(meetingA, "zoneId", 10L);
+        ReflectionTestUtils.setField(meetingB, "zoneId", 11L);
+        given(zoneRepository.findAllByReservableTrueOrderByZoneNameAsc())
+                .willReturn(List.of(meetingA, meetingB));
+
+        var result = zoneService.getReservableZones();
+
+        org.assertj.core.api.Assertions.assertThat(result)
+                .extracting("name").containsExactly("회의실A", "회의실B");
+        org.assertj.core.api.Assertions.assertThat(result)
+                .allMatch(r -> ((com.grown.smartoffice.domain.zone.dto.ZoneListItemResponse) r).isReservable());
+    }
+
+    @Test
+    @DisplayName("createZone — reservable=true 요청 시 엔티티에 반영")
+    void createZone_reservableTrue() {
+        ZoneCreateRequest req = createReq("회의실X", ZoneType.ROOM, null);
+        ReflectionTestUtils.setField(req, "reservable", Boolean.TRUE);
+        given(zoneRepository.existsByParentIsNullAndZoneName("회의실X")).willReturn(false);
+        Zone saved = buildZone(20L, "회의실X", ZoneType.ROOM, null);
+        ReflectionTestUtils.setField(saved, "reservable", true);
+        given(zoneRepository.save(any())).willReturn(saved);
+
+        var resp = zoneService.createZone(req);
+
+        org.assertj.core.api.Assertions.assertThat(resp.isReservable()).isTrue();
+    }
+
+    @Test
+    @DisplayName("updateZone — reservable null 시 기존 값 미변경")
+    void updateZone_reservableNull_keepsExisting() {
+        Zone zone = buildZone(5L, "회의실Y", ZoneType.ROOM, null);
+        ReflectionTestUtils.setField(zone, "reservable", true);
+        given(zoneRepository.findById(5L)).willReturn(Optional.of(zone));
+        given(zoneRepository.findAllRoots()).willReturn(List.of());
+
+        ZoneUpdateRequest req = new ZoneUpdateRequest();
+        ReflectionTestUtils.setField(req, "name", "회의실Y-수정");
+        // reservable 미입력
+
+        var resp = zoneService.updateZone(5L, req);
+
+        org.assertj.core.api.Assertions.assertThat(resp.isReservable()).isTrue();
+        org.assertj.core.api.Assertions.assertThat(zone.isReservable()).isTrue();
+    }
+
+    @Test
+    @DisplayName("updateZone — reservable=false 명시 시 false로 변경")
+    void updateZone_reservableFalse_changes() {
+        Zone zone = buildZone(6L, "회의실Z", ZoneType.ROOM, null);
+        ReflectionTestUtils.setField(zone, "reservable", true);
+        given(zoneRepository.findById(6L)).willReturn(Optional.of(zone));
+        given(zoneRepository.findAllRoots()).willReturn(List.of());
+
+        ZoneUpdateRequest req = new ZoneUpdateRequest();
+        ReflectionTestUtils.setField(req, "reservable", Boolean.FALSE);
+
+        var resp = zoneService.updateZone(6L, req);
+
+        org.assertj.core.api.Assertions.assertThat(resp.isReservable()).isFalse();
+    }
+
     @Test
     @DisplayName("updateZone — 하위 구역을 상위로 지정 → INVALID_ZONE_HIERARCHY")
     void updateZone_childAsParent_invalid() {
