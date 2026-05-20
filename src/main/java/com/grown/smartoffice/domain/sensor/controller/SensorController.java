@@ -30,18 +30,18 @@ public class SensorController {
                 ApiResponse.success("데이터가 정상적으로 기록되었습니다.", sensorService.recordLog(request)));
     }
 
-    @Operation(summary = "구역별 최신 센서 데이터 조회 [ADMIN]")
+    @Operation(summary = "구역별 최신 센서 데이터 조회 [USER+]")
     @GetMapping("/sensors/latest")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<SensorLatestResponse>> getLatestData(
             @RequestParam Long zoneId) {
         return ResponseEntity.ok(
                 ApiResponse.success("최신 센서 데이터 조회가 완료되었습니다.", sensorService.getLatestData(zoneId)));
     }
 
-    @Operation(summary = "구역별 센서 로그 이력 조회 [ADMIN]")
+    @Operation(summary = "구역별 센서 로그 이력 조회 [USER+]")
     @GetMapping("/zones/{id}/sensors/logs")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<SensorHistoryResponse>> getHistory(
             @PathVariable("id") Long zoneId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,

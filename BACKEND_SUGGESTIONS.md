@@ -612,6 +612,57 @@ ALTER TABLE parking_spots
 
 ---
 
+## (중) `ControlCommand.triggeredBy` 컬럼 추가 — 제어 명령 감사 추적
+
+**근거**
+- 2026-05-20 USER 권한 개방 sprint(`feature/user-access-and-seed-cleanup`) 에서 `ControlController` 가드를 USER 까지 완화 + `ControlService.sendCommand` 에 `UserDetails` 주입 + 명령 타입별 분기(LIGHT·FAN 만 USER) 처리 완료.
+- 그러나 `ControlCommand` 엔티티에 발행자 식별 필드가 없어 "누가 언제 어느 명령을 보냈는지" 조회 불가. ADMIN/USER 가 같은 zone 에 명령을 보낼 수 있게 된 현재, 감사 추적·이상 행위 탐지에 결손.
+
+**제안 범위**
+- `control_commands` 테이블에 `triggered_by BIGINT NULL` FK→`users.user_id` 추가 (마이그레이션 V20+).
+- `ControlCommand` 엔티티 + Builder 에 `triggeredBy` 필드 추가.
+- `ControlService.sendCommand(request, userDetails)` 내부에서 `UserRepository.findByEmployeeEmail(userDetails.getUsername())` 로 user 조회 후 builder 에 세팅.
+- `ControlDetailResponse`·`ControlHistoryItem` 에 triggeredBy(사번 또는 사용자명) 노출.
+
+**우선순위**: 중 — USER 제어 허용 직후라 우선순위는 올라가지만, 시연 시급도는 낮음.
+
+**출처 세션**: USER 권한 개방 sprint 탐색 결과 (2026-05-20).
+
+---
+
+## (하) LightDevice 도메인 신설 또는 조명 현재 상태 캐시
+
+**근거**
+- 현재 백엔드는 조명을 `Device` 일반 엔티티 + `ControlCommand` 로그로만 다루고, on/off·색·밝기 **현재 상태를 저장하는 컬럼/테이블이 없다**. 상태는 RPi 로컬에만 존재.
+- 모바일 앱이 "현재 조명 상태 조회 → 토글" 같은 UX 를 구현하려면 서버 측 상태 모델 또는 RPi 상태 콜백 수신이 필요.
+
+**제안 범위**
+- 옵션 A: `LightDevice` 엔티티 신설 (`device_id` 1:1, `is_on`, `brightness`, `color_temp`, `last_updated_at`)
+- 옵션 B: Redis 캐시에 `light:{deviceId}` 키로 상태 저장 + RPi 가 명령 처리 후 결과 토픽으로 보고
+- 옵션 C: 단순 `Device.lastStatusJson` 컬럼만 추가 (확장성 낮음)
+
+**우선순위**: 하 — 앱 측에서 "토글"만 노출하고 상태는 RPi 가 처리하는 단순 시나리오로 시연 가능. 정식 UX 가 필요해질 때 결정.
+
+**출처 세션**: USER 권한 개방 sprint 탐색 결과 (2026-05-20).
+
+---
+
+## (하) device_name 등 회의실 명명 톤 통일 후속 작업
+
+**근거**
+- V19 가 `zones.zone_name` 에 한해 "회의실A → 회의실 A" 톤 통일을 적용했으나, `devices.device_name` 의 "회의실A 출입리더기" 같은 표시 컬럼은 본 sprint 범위 밖.
+- 같은 표시명 풀에서 톤 불일치가 남아 있으면 UI 의 검색·정렬에서 회의실 A 와 회의실A 가 분리됨.
+
+**제안 범위**
+- 신규 마이그레이션 V20+ 에서 `devices.device_name` 및 다른 표시 컬럼(필요 시 `assets.description` 등) 의 회의실 명칭을 일괄 정리.
+- LIKE / REPLACE 패턴으로 V16 의 ' (더미)' 접미사 보존.
+
+**우선순위**: 하 — 시각적 불일치만 영향, 기능 영향 없음.
+
+**출처 세션**: USER 권한 개방 sprint 시드 정합성 점검 결과 (2026-05-20).
+
+---
+
 ## 검증 노트 (2026-05-14)
 
 본 통합 작업의 인증 도메인 마이그레이션 시점에 로컬 백엔드(`./gradlew bootRun` · 8080) 응답을 curl 로 직접 검증했다.
