@@ -42,6 +42,9 @@ public class Zone {
     @Column(name = "zone_description", length = 255)
     private String zoneDescription;
 
+    @Column(name = "reservable", nullable = false)
+    private boolean reservable;
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -51,17 +54,19 @@ public class Zone {
     private LocalDateTime updatedAt;
 
     @Builder
-    public Zone(Zone parent, String zoneName, ZoneType zoneType, String zoneDescription) {
+    public Zone(Zone parent, String zoneName, ZoneType zoneType, String zoneDescription, boolean reservable) {
         this.parent = parent;
         this.zoneName = zoneName;
         this.zoneType = zoneType;
         this.zoneDescription = zoneDescription;
+        this.reservable = reservable;
     }
 
-    public void update(String zoneName, ZoneType zoneType, Zone parent, String zoneDescription) {
+    public void update(String zoneName, ZoneType zoneType, Zone parent, String zoneDescription, Boolean reservable) {
         if (zoneName != null) this.zoneName = zoneName;
         if (zoneType != null) this.zoneType = zoneType;
         if (parent != null) this.parent = parent;
         if (zoneDescription != null) this.zoneDescription = zoneDescription;
+        if (reservable != null) this.reservable = reservable;
     }
 }

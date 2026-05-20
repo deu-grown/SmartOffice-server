@@ -15,6 +15,7 @@ public class ZoneTreeResponse {
     private String name;
     private ZoneType zoneType;
     private String description;
+    private boolean reservable;
     private List<ZoneTreeResponse> children;
 
     public static ZoneTreeResponse from(Zone zone) {
@@ -27,6 +28,7 @@ public class ZoneTreeResponse {
                 .name(zone.getZoneName())
                 .zoneType(zone.getZoneType())
                 .description(zone.getZoneDescription())
+                .reservable(zone.isReservable())
                 .children(children)
                 .build();
     }

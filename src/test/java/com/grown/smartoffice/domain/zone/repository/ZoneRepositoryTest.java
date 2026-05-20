@@ -106,4 +106,26 @@ class ZoneRepositoryTest extends RepositoryTestSupport {
         assertThat(roots).extracting(Zone::getZoneName).contains(root.getZoneName());
         assertThat(roots).extracting(Zone::getZoneName).doesNotContain("ZRT자식A", "ZRT자식B");
     }
+
+    @Test
+    @DisplayName("findAllByReservableTrueOrderByZoneNameAsc — reservable=true 인 zone만 이름순 반환")
+    void findAllByReservableTrue() {
+        Zone meeting1 = Zone.builder().zoneName("ZRT-회의실B").zoneType(ZoneType.ROOM).reservable(true).build();
+        Zone meeting2 = Zone.builder().zoneName("ZRT-회의실A").zoneType(ZoneType.ROOM).reservable(true).build();
+        Zone lounge   = Zone.builder().zoneName("ZRT-라운지").zoneType(ZoneType.ROOM).reservable(false).build();
+        em.persist(meeting1);
+        em.persist(meeting2);
+        em.persist(lounge);
+        em.flush();
+
+        List<Zone> result = zoneRepository.findAllByReservableTrueOrderByZoneNameAsc();
+
+        assertThat(result).extracting(Zone::getZoneName)
+                .contains("ZRT-회의실A", "ZRT-회의실B")
+                .doesNotContain("ZRT-라운지", "ZRT자식A", "ZRT자식B");
+        // 이름 오름차순 검증: A 가 B 보다 먼저
+        int idxA = result.stream().map(Zone::getZoneName).toList().indexOf("ZRT-회의실A");
+        int idxB = result.stream().map(Zone::getZoneName).toList().indexOf("ZRT-회의실B");
+        assertThat(idxA).isLessThan(idxB);
+    }
 }

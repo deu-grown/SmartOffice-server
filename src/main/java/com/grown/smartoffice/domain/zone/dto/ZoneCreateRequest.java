@@ -27,4 +27,7 @@ public class ZoneCreateRequest {
     @Size(max = 255)
     @Schema(description = "구역 설명", example = "본관 1층 전체")
     private String description;
+
+    @Schema(description = "예약 가능 여부 (회의실 등). 미입력시 false.", example = "false")
+    private Boolean reservable;
 }

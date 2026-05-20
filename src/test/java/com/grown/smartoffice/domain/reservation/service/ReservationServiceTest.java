@@ -55,7 +55,7 @@ class ReservationServiceTest {
                 .build();
         ReflectionTestUtils.setField(user, "userId", 1L);
 
-        zone = Zone.builder().zoneName("제1회의실").zoneType(ZoneType.ROOM).build();
+        zone = Zone.builder().zoneName("제1회의실").zoneType(ZoneType.ROOM).reservable(true).build();
         ReflectionTestUtils.setField(zone, "zoneId", 1L);
     }
 
@@ -106,6 +106,27 @@ class ReservationServiceTest {
                 .isInstanceOf(CustomException.class)
                 .satisfies(e -> assertThat(((CustomException) e).getErrorCode())
                         .isEqualTo(ErrorCode.RESERVATION_TIME_CONFLICT));
+    }
+
+    @Test
+    @DisplayName("예약 생성 — reservable=false zone 시 ZONE_NOT_RESERVABLE")
+    void createReservation_zoneNotReservable() {
+        Zone nonReservableZone = Zone.builder()
+                .zoneName("서버실").zoneType(ZoneType.ROOM).reservable(false).build();
+        ReflectionTestUtils.setField(nonReservableZone, "zoneId", 7L);
+
+        ReservationCreateRequest req = new ReservationCreateRequest();
+        ReflectionTestUtils.setField(req, "zoneId", 7L);
+        ReflectionTestUtils.setField(req, "startTime", LocalDateTime.now().plusHours(1));
+        ReflectionTestUtils.setField(req, "endTime", LocalDateTime.now().plusHours(3));
+
+        given(userRepository.findByEmployeeEmail("test@test.com")).willReturn(Optional.of(user));
+        given(zoneRepository.findById(7L)).willReturn(Optional.of(nonReservableZone));
+
+        assertThatThrownBy(() -> reservationService.createReservation(req, "test@test.com"))
+                .isInstanceOf(CustomException.class)
+                .satisfies(e -> assertThat(((CustomException) e).getErrorCode())
+                        .isEqualTo(ErrorCode.ZONE_NOT_RESERVABLE));
     }
 
     @Test

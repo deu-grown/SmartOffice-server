@@ -34,6 +34,9 @@ public class ReservationService {
         User user = findUserByEmail(email);
         Zone zone = zoneRepository.findById(request.getZoneId())
                 .orElseThrow(() -> new CustomException(ErrorCode.ZONE_NOT_FOUND));
+        if (!zone.isReservable()) {
+            throw new CustomException(ErrorCode.ZONE_NOT_RESERVABLE);
+        }
 
         validateTimes(request.getStartTime(), request.getEndTime());
         checkConflict(zone.getZoneId(), request.getStartTime(), request.getEndTime(), null);
@@ -59,6 +62,8 @@ public class ReservationService {
         return ReservationResponse.from(r);
     }
 
+    // 주의: 현재 ReservationUpdateRequest 는 zoneId 변경을 지원하지 않는다 (startTime/endTime/purpose 만).
+    // 향후 zoneId 변경 필드가 추가되면 createReservation 과 동일하게 zone.isReservable() 검증을 추가해야 한다.
     @Transactional
     public ReservationResponse updateReservation(Long id, ReservationUpdateRequest request, String email) {
         Reservation r = reservationRepository.findByIdWithDetails(id)

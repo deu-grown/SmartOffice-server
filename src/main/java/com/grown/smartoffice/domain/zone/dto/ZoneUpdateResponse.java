@@ -16,6 +16,7 @@ public class ZoneUpdateResponse {
     private ZoneType zoneType;
     private Long parentId;
     private String description;
+    private boolean reservable;
     private LocalDateTime updatedAt;
 
     public static ZoneUpdateResponse from(Zone zone) {
@@ -25,6 +26,7 @@ public class ZoneUpdateResponse {
                 .zoneType(zone.getZoneType())
                 .parentId(zone.getParent() != null ? zone.getParent().getZoneId() : null)
                 .description(zone.getZoneDescription())
+                .reservable(zone.isReservable())
                 .updatedAt(zone.getUpdatedAt())
                 .build();
     }

@@ -37,4 +37,6 @@ public interface ZoneRepository extends JpaRepository<Zone, Long> {
     List<Zone> findAllByZoneType(ZoneType zoneType);
 
     List<Zone> findAllByParent_ZoneIdAndZoneType(Long parentId, ZoneType zoneType);
+
+    List<Zone> findAllByReservableTrueOrderByZoneNameAsc();
 }

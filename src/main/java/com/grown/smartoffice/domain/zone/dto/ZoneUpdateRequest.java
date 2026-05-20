@@ -28,4 +28,7 @@ public class ZoneUpdateRequest {
     @Size(max = 255)
     @Schema(description = "변경할 구역 설명")
     private String description;
+
+    @Schema(description = "변경할 예약 가능 여부. 미입력시 기존 값 유지.")
+    private Boolean reservable;
 }

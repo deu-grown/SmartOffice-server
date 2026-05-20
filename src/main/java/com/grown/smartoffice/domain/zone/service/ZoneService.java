@@ -17,4 +17,6 @@ public interface ZoneService {
     void deleteZone(Long id);
 
     List<ZoneTreeResponse> getZoneTree();
+
+    List<ZoneListItemResponse> getReservableZones();
 }

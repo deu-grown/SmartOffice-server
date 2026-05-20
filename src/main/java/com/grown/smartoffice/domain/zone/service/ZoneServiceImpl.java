@@ -34,6 +34,7 @@ public class ZoneServiceImpl implements ZoneService {
                 .zoneName(request.getName())
                 .zoneType(request.getZoneType())
                 .zoneDescription(request.getDescription())
+                .reservable(Boolean.TRUE.equals(request.getReservable()))
                 .build();
 
         return ZoneCreateResponse.from(zoneRepository.save(zone));
@@ -89,7 +90,7 @@ public class ZoneServiceImpl implements ZoneService {
 
         validateDuplicateNameExcludingSelf(currentParentId, newName, id);
 
-        zone.update(request.getName(), request.getZoneType(), newParent, request.getDescription());
+        zone.update(request.getName(), request.getZoneType(), newParent, request.getDescription(), request.getReservable());
         return ZoneUpdateResponse.from(zone);
     }
 
@@ -114,6 +115,14 @@ public class ZoneServiceImpl implements ZoneService {
     public List<ZoneTreeResponse> getZoneTree() {
         return zoneRepository.findRootsWithChildren().stream()
                 .map(ZoneTreeResponse::from)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ZoneListItemResponse> getReservableZones() {
+        return zoneRepository.findAllByReservableTrueOrderByZoneNameAsc().stream()
+                .map(ZoneListItemResponse::from)
                 .toList();
     }
 

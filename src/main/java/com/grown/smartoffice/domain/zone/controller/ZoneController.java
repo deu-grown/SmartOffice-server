@@ -39,8 +39,17 @@ public class ZoneController {
                 ApiResponse.success("정상 조회되었습니다.", zoneService.getZoneTree()));
     }
 
-    @Operation(summary = "구역 상세 조회 [ADMIN]", description = "단일 구역의 상세 정보를 반환. ZoneListItemResponse 와 동일 6 필드.")
-    @GetMapping("/{id}")
+    @Operation(summary = "예약 가능 구역 목록 조회",
+               description = "reservable=true 인 zone 만 반환. 일반 사용자가 예약 생성시 zoneId 선택용으로 호출.")
+    @GetMapping("/reservable")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<List<ZoneListItemResponse>>> getReservableZones() {
+        return ResponseEntity.ok(
+                ApiResponse.success("정상 조회되었습니다.", zoneService.getReservableZones()));
+    }
+
+    @Operation(summary = "구역 상세 조회 [ADMIN]", description = "단일 구역의 상세 정보를 반환. ZoneListItemResponse 와 동일 필드.")
+    @GetMapping("/{id:\\d+}")
     public ResponseEntity<ApiResponse<ZoneListItemResponse>> getZoneDetail(@PathVariable Long id) {
         return ResponseEntity.ok(
                 ApiResponse.success("정상 조회되었습니다.", zoneService.getZoneDetail(id)));
@@ -55,7 +64,7 @@ public class ZoneController {
     }
 
     @Operation(summary = "구역 수정 [ADMIN]", description = "상위 구역 변경 시 순환 참조 검증. clearParent=true면 최상위로 변경.")
-    @PutMapping("/{id}")
+    @PutMapping("/{id:\\d+}")
     public ResponseEntity<ApiResponse<ZoneUpdateResponse>> updateZone(
             @PathVariable Long id,
             @RequestBody @Valid ZoneUpdateRequest request) {
@@ -64,7 +73,7 @@ public class ZoneController {
     }
 
     @Operation(summary = "구역 삭제 [ADMIN]", description = "하위 구역 또는 설치 장치가 있으면 409 반환.")
-    @DeleteMapping("/{id}")
+    @DeleteMapping("/{id:\\d+}")
     public ResponseEntity<ApiResponse<Void>> deleteZone(@PathVariable Long id) {
         zoneService.deleteZone(id);
         return ResponseEntity.ok(ApiResponse.success("구역이 삭제되었습니다."));
