@@ -12,6 +12,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.Arrays;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -36,7 +37,8 @@ public class MqttConfig {
     @Value("${mqtt.topic.access:smartoffice/+/access}")
     private String accessTopic;
 
-    @Value("${mqtt.topic.sensor:smartoffice/+/sensor}")
+    // per-type 콤마 리스트. 디바이스 토픽이 smartoffice/{zone}/{type} 이므로 단일 +/sensor 로는 매칭 불가 → 타입별 명시
+    @Value("${mqtt.topic.sensor:smartoffice/+/temperature,smartoffice/+/humidity,smartoffice/+/co2}")
     private String sensorTopic;
 
     private final AccessLogMqttListener accessLogMqttListener;
@@ -69,8 +71,16 @@ public class MqttConfig {
             options.setPassword(password.toCharArray());
         }
 
-        final String[] topics = new String[]{accessTopic, sensorTopic};
-        final int[] qos = new int[]{1, 1};
+        // sensorTopic 는 콤마 구분 per-type 리스트 → 분리 후 access 와 합쳐 일괄 구독
+        final String[] sensorPatterns = Arrays.stream(sensorTopic.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isBlank())
+                .toArray(String[]::new);
+        final String[] topics = new String[sensorPatterns.length + 1];
+        topics[0] = accessTopic;
+        System.arraycopy(sensorPatterns, 0, topics, 1, sensorPatterns.length);
+        final int[] qos = new int[topics.length];
+        Arrays.fill(qos, 1);
 
         client.setCallback(new MqttCallbackExtended() {
             @Override
@@ -78,11 +88,8 @@ public class MqttConfig {
                 // cleanSession=true 이므로 재연결 시 broker 측 구독 상태가 초기화됨 → 매번 재구독 필요
                 try {
                     client.subscribe(topics, qos);
-                    if (reconnect) {
-                        log.info("[MQTT] 재연결 완료, 토픽 재구독: {}, {}", accessTopic, sensorTopic);
-                    } else {
-                        log.info("[MQTT] 연결 완료, 토픽 구독: {}, {}", accessTopic, sensorTopic);
-                    }
+                    // [안전장치] 실제 구독한 토픽 목록을 한 줄로 출력 → 토픽 오설정 조기 검출
+                    log.info("[MQTT] {} 토픽 구독: {}", reconnect ? "재연결 완료," : "연결 완료,", String.join(", ", topics));
                 } catch (MqttException e) {
                     log.error("[MQTT] 토픽 구독 실패: {}", e.getMessage(), e);
                 }
@@ -102,8 +109,14 @@ public class MqttConfig {
                 String payload = new String(message.getPayload());
                 if (isMatch(accessTopic, topic)) {
                     accessLogMqttListener.onMessage(topic, payload);
-                } else if (isMatch(sensorTopic, topic)) {
-                    sensorMqttListener.onMessage(topic, payload);
+                } else {
+                    // 명시적 per-type sensor 패턴 매칭 (구독한 패턴만 처리; command 등은 무시)
+                    for (String pattern : sensorPatterns) {
+                        if (isMatch(pattern, topic)) {
+                            sensorMqttListener.onMessage(topic, payload);
+                            break;
+                        }
+                    }
                 }
             }
 

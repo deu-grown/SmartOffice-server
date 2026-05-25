@@ -35,7 +35,8 @@ mqtt:
   password: ${MQTT_PASSWORD:}
   topic:
     access: smartoffice/+/access
-    sensor: smartoffice/+/sensor
+    # per-type 리스트(콤마 구분). 디바이스 토픽 smartoffice/{zone}/{type} 와 매칭. power 는 RPi 미발행 → 제외
+    sensor: smartoffice/+/temperature,smartoffice/+/humidity,smartoffice/+/co2
 
 springdoc:
   api-docs:
