@@ -38,7 +38,8 @@ public class SensorMqttListener {
             }
 
             Long zoneId = Long.parseLong(parts[1]);
-            String sensorType = parts[2];
+            // 토픽은 소문자(temperature/humidity/co2)지만 조회 측은 대문자('TEMPERATURE' 등)로 필터 → 정규화 필수
+            String sensorType = parts[2].toUpperCase();
 
             Map<String, Object> data = objectMapper.readValue(payload, Map.class);
 

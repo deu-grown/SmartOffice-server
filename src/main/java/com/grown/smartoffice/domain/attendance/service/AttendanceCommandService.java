@@ -23,24 +23,36 @@ public class AttendanceCommandService {
     private final UserRepository userRepository;
 
     @Transactional
-    public void recordTag(Long userId, LocalDateTime taggedAt) {
+    public void recordTag(Long userId, LocalDateTime taggedAt, String direction) {
         LocalDate workDate = taggedAt.toLocalDate();
+        boolean isOut = "OUT".equalsIgnoreCase(direction);
 
         Optional<Attendance> existing = attendanceRepository.findByUser_UserIdAndWorkDate(userId, workDate);
 
-        if (existing.isEmpty()) {
-            User user = userRepository.findById(userId)
-                    .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
-            Attendance attendance = Attendance.builder()
-                    .user(user)
-                    .workDate(workDate)
-                    .checkIn(taggedAt)
-                    .attendanceStatus(AttendanceStatus.NORMAL)
-                    .build();
-            attendanceRepository.save(attendance);
-        } else {
-            existing.get().recordCheckOut(taggedAt);
+        // 레코드가 이미 있으면(정상 출근 또는 배치가 만든 ABSENT placeholder 포함) 방향에 맞게 갱신한다.
+        if (existing.isPresent()) {
+            Attendance attendance = existing.get();
+            if (isOut) {
+                attendance.recordCheckOut(taggedAt);
+            } else {
+                attendance.recordCheckIn(taggedAt);
+            }
+            return;
         }
+
+        // 레코드 없음 → 신규 생성. OUT 이 먼저 들어오는 드문 케이스는 checkOut 만 채운다.
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+        Attendance attendance = Attendance.builder()
+                .user(user)
+                .workDate(workDate)
+                .checkIn(isOut ? null : taggedAt)
+                .attendanceStatus(AttendanceStatus.NORMAL)
+                .build();
+        if (isOut) {
+            attendance.recordCheckOut(taggedAt);
+        }
+        attendanceRepository.save(attendance);
     }
 
     @Transactional

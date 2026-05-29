@@ -56,7 +56,7 @@ class AttendanceCommandServiceTest {
                 .willReturn(Optional.empty());
         given(userRepository.findById(100L)).willReturn(Optional.of(user));
 
-        attendanceCommandService.recordTag(100L, tagAt);
+        attendanceCommandService.recordTag(100L, tagAt, "IN");
 
         ArgumentCaptor<Attendance> captor = ArgumentCaptor.forClass(Attendance.class);
         verify(attendanceRepository).save(captor.capture());
@@ -74,15 +74,15 @@ class AttendanceCommandServiceTest {
                 .willReturn(Optional.empty());
         given(userRepository.findById(999L)).willReturn(Optional.empty());
 
-        assertThatThrownBy(() -> attendanceCommandService.recordTag(999L, tagAt))
+        assertThatThrownBy(() -> attendanceCommandService.recordTag(999L, tagAt, "IN"))
                 .isInstanceOf(CustomException.class)
                 .extracting(e -> ((CustomException) e).getErrorCode())
                 .isEqualTo(ErrorCode.USER_NOT_FOUND);
     }
 
     @Test
-    @DisplayName("recordTag — 같은 날 두 번째 태그면 기존 attendance에 checkOut 갱신")
-    void recordTag_secondTagUpdatesCheckOut() {
+    @DisplayName("recordTag — OUT 태그면 기존 attendance에 checkOut 갱신")
+    void recordTag_outTagUpdatesCheckOut() {
         LocalDateTime in  = LocalDateTime.of(2026, 5, 13,  9, 0);
         LocalDateTime out = LocalDateTime.of(2026, 5, 13, 18, 0);
 
@@ -94,10 +94,35 @@ class AttendanceCommandServiceTest {
         given(attendanceRepository.findByUser_UserIdAndWorkDate(100L, in.toLocalDate()))
                 .willReturn(Optional.of(existing));
 
-        attendanceCommandService.recordTag(100L, out);
+        attendanceCommandService.recordTag(100L, out, "OUT");
 
+        assertThat(existing.getCheckIn()).isEqualTo(in);        // 출근 시각 유지
         assertThat(existing.getCheckOut()).isEqualTo(out);
         verify(attendanceRepository, never()).save(existing);   // dirty checking에 의존
+        verify(userRepository, never()).findById(any(Long.class));
+    }
+
+    @Test
+    @DisplayName("recordTag — IN 태그가 ABSENT placeholder(checkIn=null)를 출근으로 복구")
+    void recordTag_inTagRevivesAbsentPlaceholder() {
+        LocalDateTime in = LocalDateTime.of(2026, 5, 13, 9, 0);
+
+        // 배치가 미리 만든 무단결근 placeholder (checkIn=null, ABSENT)
+        Attendance placeholder = Attendance.builder()
+                .user(user).workDate(in.toLocalDate()).checkIn(null)
+                .attendanceStatus(AttendanceStatus.ABSENT).build();
+        ReflectionTestUtils.setField(placeholder, "attendanceId", 7L);
+
+        given(attendanceRepository.findByUser_UserIdAndWorkDate(100L, in.toLocalDate()))
+                .willReturn(Optional.of(placeholder));
+
+        attendanceCommandService.recordTag(100L, in, "IN");
+
+        // IN 태그가 checkOut 이 아니라 checkIn 으로 들어가고 상태가 NORMAL 로 복구되어야 한다.
+        assertThat(placeholder.getCheckIn()).isEqualTo(in);
+        assertThat(placeholder.getCheckOut()).isNull();
+        assertThat(placeholder.getAttendanceStatus()).isEqualTo(AttendanceStatus.NORMAL);
+        verify(attendanceRepository, never()).save(placeholder);   // dirty checking에 의존
         verify(userRepository, never()).findById(any(Long.class));
     }
 
