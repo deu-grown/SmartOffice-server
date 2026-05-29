@@ -100,7 +100,7 @@ class AccessLogServiceTest {
         assertThat(res.getAuthResult()).isEqualTo("DENIED");
         assertThat(res.getDenyReason()).isEqualTo("등록되지 않은 카드");
         verify(accessLogRepository, never()).save(any());
-        verify(attendanceCommandService, never()).recordTag(any(), any());
+        verify(attendanceCommandService, never()).recordTag(any(), any(), any());
     }
 
     @Test
@@ -115,7 +115,7 @@ class AccessLogServiceTest {
         assertThat(res.getAuthResult()).isEqualTo("DENIED");
         assertThat(res.getDenyReason()).isEqualTo("퇴사 처리된 계정");
         verify(accessLogRepository).save(any(AccessLog.class));
-        verify(attendanceCommandService, never()).recordTag(any(), any());
+        verify(attendanceCommandService, never()).recordTag(any(), any(), any());
     }
 
     @Test
@@ -129,7 +129,7 @@ class AccessLogServiceTest {
 
         assertThat(res.getAuthResult()).isEqualTo("DENIED");
         assertThat(res.getDenyReason()).isEqualTo("만료된 카드");
-        verify(attendanceCommandService, never()).recordTag(any(), any());
+        verify(attendanceCommandService, never()).recordTag(any(), any(), any());
     }
 
     @Test
@@ -142,7 +142,22 @@ class AccessLogServiceTest {
 
         assertThat(res.getAuthResult()).isEqualTo("APPROVED");
         verify(accessLogRepository).save(any(AccessLog.class));
-        verify(attendanceCommandService).recordTag(eq(1L), any());
+        verify(attendanceCommandService).recordTag(eq(1L), any(), eq("IN"));
+    }
+
+    @Test
+    @DisplayName("processTag — 분실(LOST) 카드 → DENIED, 로그 저장됨, 근태 기록 X")
+    void processTag_lostCard() {
+        ReflectionTestUtils.setField(activeCard, "cardStatus", NfcCardStatus.LOST);
+        given(deviceRepository.findByIdWithZone(1L)).willReturn(Optional.of(device));
+        given(nfcCardRepository.findByCardUidWithUser("CARD-001")).willReturn(Optional.of(activeCard));
+
+        TagEventResponse res = accessLogService.processTag(tagRequest("CARD-001"));
+
+        assertThat(res.getAuthResult()).isEqualTo("DENIED");
+        assertThat(res.getDenyReason()).isEqualTo("분실 신고된 카드");
+        verify(accessLogRepository).save(any(AccessLog.class));
+        verify(attendanceCommandService, never()).recordTag(any(), any(), any());
     }
 
     @Test

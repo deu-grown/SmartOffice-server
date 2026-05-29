@@ -7,6 +7,7 @@ import com.grown.smartoffice.domain.attendance.service.AttendanceCommandService;
 import com.grown.smartoffice.domain.device.entity.Device;
 import com.grown.smartoffice.domain.device.repository.DeviceRepository;
 import com.grown.smartoffice.domain.nfccard.entity.NfcCard;
+import com.grown.smartoffice.domain.nfccard.entity.NfcCardStatus;
 import com.grown.smartoffice.domain.nfccard.repository.NfcCardRepository;
 import com.grown.smartoffice.domain.user.entity.User;
 import com.grown.smartoffice.domain.user.entity.UserStatus;
@@ -58,8 +59,16 @@ public class AccessLogService {
         if (UserStatus.INACTIVE == card.getUser().getStatus()) {
             denyReason = "퇴사 처리된 계정";
             authResult = "DENIED";
+        } else if (NfcCardStatus.LOST == card.getCardStatus()) {
+            // 분실 신고된 카드는 사용자가 ACTIVE 여도 거부한다 (시드 access_logs 와 동일 문구).
+            denyReason = "분실 신고된 카드";
+            authResult = "DENIED";
         } else if (card.isExpired()) {
+            // 만료일 경과 우선 판정 — INACTIVE 이면서 만료된 카드는 "만료" 문구를 유지한다.
             denyReason = "만료된 카드";
+            authResult = "DENIED";
+        } else if (NfcCardStatus.INACTIVE == card.getCardStatus()) {
+            denyReason = "비활성 카드";
             authResult = "DENIED";
         } else {
             authResult = "APPROVED";
@@ -79,7 +88,7 @@ public class AccessLogService {
         accessLogRepository.save(log);
 
         if ("APPROVED".equals(authResult)) {
-            attendanceCommandService.recordTag(card.getUser().getUserId(), taggedAt);
+            attendanceCommandService.recordTag(card.getUser().getUserId(), taggedAt, request.getDirection());
         }
 
         return TagEventResponse.builder()

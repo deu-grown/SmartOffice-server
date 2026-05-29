@@ -70,6 +70,18 @@ public class Attendance {
         this.overtimeMinutes = 0;
     }
 
+    public void recordCheckIn(LocalDateTime checkIn) {
+        // 무단결근 placeholder(checkIn=null, ABSENT) 등 빈 경우 채우고, 더 이른 시각이면 갱신한다.
+        if (this.checkIn == null || checkIn.isBefore(this.checkIn)) {
+            this.checkIn = checkIn;
+        }
+        // 배치가 미리 만든 ABSENT placeholder 가 실제 출근 태그로 살아난 경우 상태를 복구한다.
+        if (this.attendanceStatus == AttendanceStatus.ABSENT) {
+            this.attendanceStatus = AttendanceStatus.NORMAL;
+            this.attendanceNote = null;
+        }
+    }
+
     public void recordCheckOut(LocalDateTime checkOut) {
         this.checkOut = checkOut;
     }
