@@ -1,0 +1,32 @@
+# Prometheus 스크레이프 설정 (부하테스트 모니터링)
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # 부하 대상 Spring 앱 — 짧은 부하 구간 샘플 확보 위해 5s
+  - job_name: smartoffice-app
+    scrape_interval: 5s
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["app:8080"]
+
+  # 컨테이너 리소스 (CPU/네트워크 위주, WSL2 에선 일부 메모리 0 가능)
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]
+
+  # MySQL
+  - job_name: mysqld
+    static_configs:
+      - targets: ["mysqld-exporter:9104"]
+
+  # Redis
+  - job_name: redis
+    static_configs:
+      - targets: ["redis-exporter:9121"]
+
+  # Prometheus 자체
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

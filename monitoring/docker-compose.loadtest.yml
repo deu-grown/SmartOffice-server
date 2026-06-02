@@ -1,0 +1,143 @@
+# docker-compose.loadtest.yml — 부하테스트 + 모니터링 풀스택 (로컬 학습용)
+#
+# 기동:
+#   1) 레포 루트에서: ./gradlew clean bootJar   (Dockerfile 이 build/libs/*.jar 복사)
+#   2) docker compose -p smartoffice-lt -f monitoring/docker-compose.loadtest.yml up -d --build
+#
+# 기존 dev 스택(docker-compose.yml)과 충돌하지 않도록 별도 프로젝트명(-p smartoffice-lt)으로 띄운다.
+# DB/Redis 는 호스트 포트를 노출하지 않는다(기존 3306/6379 와 충돌 회피, 내부 네트워크 전용).
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: smartoffice-lt-app
+    environment:
+      SPRING_PROFILES_ACTIVE: loadtest
+      # 로컬 부하테스트 전용 더미 시크릿. 운영 값과 무관. 필요 시 .env 또는 쉘 export 로 오버라이드.
+      JWT_SECRET: ${JWT_SECRET:-LoadTestLocalSecretKeyMustBeAtLeast64BytesLongForHS512AlgorithmOkayOkay!!}
+      DB_PASSWORD: ${DB_PASSWORD:-1234}
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # app 이 healthy = Spring 부팅 완료 = Flyway(V1~V19) 적용 + 시드 완료 시점
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+      - loadtest-net
+
+  mysql:
+    image: mysql:8.0
+    container_name: smartoffice-lt-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-1234}
+      MYSQL_DATABASE: smartoffice
+    volumes:
+      - lt-mysql-data:/var/lib/mysql
+      # exporter 모니터링 계정 생성 (빈 데이터 볼륨 첫 기동에만 실행됨)
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # -p 값은 MYSQL_ROOT_PASSWORD 와 일치해야 한다 (둘 다 1234 기본)
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_PASSWORD:-1234}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - loadtest-net
+
+  redis:
+    image: redis:7
+    container_name: smartoffice-lt-redis
+    volumes:
+      - lt-redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - loadtest-net
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: smartoffice-lt-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      # k6 가 remote-write 로 결과를 push 할 수 있게 한다
+      - --web.enable-remote-write-receiver
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    networks:
+      - loadtest-net
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: smartoffice-lt-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - loadtest-net
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: smartoffice-lt-cadvisor
+    privileged: true
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    # UI 가 필요하면 "8081:8080" 매핑. 기본은 내부 네트워크에서 prometheus 가 스크레이프.
+    networks:
+      - loadtest-net
+
+  mysqld-exporter:
+    image: prom/mysqld-exporter:v0.15.1
+    container_name: smartoffice-lt-mysqld-exporter
+    command:
+      - --config.my-cnf=/cfg/.my.cnf
+    volumes:
+      - ./mysqld-exporter/.my.cnf:/cfg/.my.cnf:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - loadtest-net
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.62.0
+    container_name: smartoffice-lt-redis-exporter
+    environment:
+      REDIS_ADDR: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - loadtest-net
+
+volumes:
+  lt-mysql-data:
+  lt-redis-data:
+
+networks:
+  loadtest-net:
+    driver: bridge

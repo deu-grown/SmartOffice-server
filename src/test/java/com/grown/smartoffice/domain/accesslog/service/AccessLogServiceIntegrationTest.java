@@ -92,6 +92,7 @@ class AccessLogServiceIntegrationTest extends AbstractContainerTest {
         // Then
         assertThat(result.getLogs()).isNotEmpty();
         assertThat(result.getLogs().get(0).getAuthResult()).isEqualTo("APPROVED");
-        assertThat(result.getLogs().get(0).getUserName()).isEqualTo("이순신 (더미)");
+        // taggedAt DESC 정렬상 5월 범위 APPROVED 최신 로그는 EMP007(신사임당) 2026-05-13 09:20 IN (V8 시드)
+        assertThat(result.getLogs().get(0).getUserName()).isEqualTo("신사임당 (더미)");
     }
 }
