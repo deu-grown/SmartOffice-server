@@ -1,0 +1,49 @@
+# application-loadtest.yml — 부하테스트 전용 프로필 (로컬 Docker 모니터링 스택용)
+# 기동: docker compose -p smartoffice-lt -f monitoring/docker-compose.loadtest.yml up -d --build
+# 본 프로필은 학습용 부하테스트 전용이며 local/prod 와 독립적이다.
+spring:
+  datasource:
+    # host 는 compose 서비스명(mysql) 기준. 단독 기동 시 SPRING_DATASOURCE_URL 로 오버라이드 가능.
+    url: jdbc:mysql://mysql:3306/smartoffice?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: root
+    password: ${DB_PASSWORD:1234}
+
+  jpa:
+    hibernate:
+      # 스키마는 Flyway(V1~V19)가 생성하고 validate 가 검증만 수행 (application.yml 상속이지만 명시)
+      ddl-auto: validate
+    # 부하 중 SQL 콘솔 로깅은 처리량을 왜곡하므로 비활성화
+    show-sql: false
+
+  data:
+    redis:
+      # host 는 compose 서비스명(redis) 기준. 단독 기동 시 SPRING_DATA_REDIS_HOST 로 오버라이드 가능.
+      host: redis
+      port: 6379
+
+# 부하 대상은 REST API 이므로 MQTT 브로커 없이 기동 (MqttConfig 는 @ConditionalOnProperty)
+mqtt:
+  enabled: false
+
+# Actuator: Prometheus 스크레이프 엔드포인트 노출
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  metrics:
+    tags:
+      application: smartoffice-server
+  distribution:
+    # http.server.requests 히스토그램 → Grafana 에서 P95/P99 산출
+    percentiles-histogram:
+      http.server.requests: true
+    slo:
+      http.server.requests: 100ms,200ms,500ms
+
+logging:
+  level:
+    # 부하 중 로그 폭증 방지
+    com.grown.smartoffice: INFO
+    org.hibernate.SQL: WARN

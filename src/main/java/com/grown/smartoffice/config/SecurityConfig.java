@@ -57,6 +57,8 @@ public class SecurityConfig {
                     .requestMatchers("/api/v1/auth/login").permitAll()
                     .requestMatchers("/api/v1/auth/refresh").permitAll()
                     .requestMatchers("/actuator/health").permitAll()
+                    // 부하테스트 모니터링: Prometheus 스크레이프 엔드포인트 (로컬 loadtest 전용)
+                    .requestMatchers("/actuator/prometheus", "/actuator/metrics").permitAll()
                     .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                     .requestMatchers("/h2-console/**").permitAll()
                     .requestMatchers("/api/v1/access-logs/tag").permitAll()
