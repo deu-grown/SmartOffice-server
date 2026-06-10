@@ -19,7 +19,7 @@
 - **Cache**: Redis 7
 - **ORM**: Spring Data JPA (JpaRepository + @Query JPQL/nativeQuery)
 - **인증**: Spring Security + JWT (Access 30분 / Refresh 7일)
-- **마이그레이션**: Flyway (V1 스키마 / V2 초기 데이터 / V3 개발 샘플 데이터 / V4 주차·자산·전력 테이블 / V5 통합 테스트 더미데이터 / V6 NFC 카드 상태 컬럼 추가 / V7 전력·예약 시드 / V8 시연용 풍부한 더미데이터 / V9 access_logs ALLOW→APPROVED 통일 / V10 parking_spots 좌표 UNIQUE 제약 / V11 vehicle 테이블 / V12 parking_reservation 테이블 / V13 guests 테이블 / V14 user_preferences 테이블 / V15 조명 장치 시드 / V16 시드 데이터 더미 표기 / V17 zones.reservable 컬럼 + 회의실 분류 일관화 / V18 급여 더미 보강(ACTIVE USER 3·4·5월 CONFIRMED) / V19 시드 정합성 정리)
+- **마이그레이션**: Flyway (V1 스키마 / V2 초기 데이터 / V3 개발 샘플 데이터 / V4 주차·자산·전력 테이블 / V5 통합 테스트 더미데이터 / V6 NFC 카드 상태 컬럼 추가 / V7 전력·예약 시드 / V8 시연용 풍부한 더미데이터 / V9 access_logs ALLOW→APPROVED 통일 / V10 parking_spots 좌표 UNIQUE 제약 / V11 vehicle 테이블 / V12 parking_reservation 테이블 / V13 guests 테이블 / V14 user_preferences 테이블 / V15 조명 장치 시드 / V16 시드 데이터 더미 표기 / V17 zones.reservable 컬럼 + 회의실 분류 일관화 / V18 급여 더미 보강(ACTIVE USER 3·4·5월 CONFIRMED) / V19 시드 정합성 정리 / V20 RPi 통합 데몬 device 시드(CO2 13, DOOR_LOCK 14 - 주차 더미 id 충돌로 무효) / V21 RPi CO2/DOOR_LOCK device id 충돌 교정(13/14→56/57))
 - **IoT 통신**: MQTT (Eclipse Paho 1.2.5, QoS Level 1)
 - **API 문서**: Springdoc OpenAPI 3.0.2 (Swagger UI: `/swagger-ui.html`)
 - **인프라**: AWS EC2 t3.small, Docker, GitHub Actions CI/CD
