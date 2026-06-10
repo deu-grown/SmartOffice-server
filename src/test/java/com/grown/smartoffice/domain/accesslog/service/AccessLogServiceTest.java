@@ -90,7 +90,7 @@ class AccessLogServiceTest {
     }
 
     @Test
-    @DisplayName("processTag — 등록 안 된 카드 → DENIED, DB 저장 X, 근태 기록 X")
+    @DisplayName("processTag — 등록 안 된 카드 → DENIED, 로그 저장됨(user/card NULL), 근태 기록 X")
     void processTag_unregisteredCard() {
         given(deviceRepository.findByIdWithZone(1L)).willReturn(Optional.of(device));
         given(nfcCardRepository.findByCardUidWithUser("UNKNOWN")).willReturn(Optional.empty());
@@ -99,7 +99,8 @@ class AccessLogServiceTest {
 
         assertThat(res.getAuthResult()).isEqualTo("DENIED");
         assertThat(res.getDenyReason()).isEqualTo("등록되지 않은 카드");
-        verify(accessLogRepository, never()).save(any());
+        // 미등록 카드도 출입 시도 이력으로 저장(user/card 는 NULL). 근태는 기록하지 않는다.
+        verify(accessLogRepository).save(any(AccessLog.class));
         verify(attendanceCommandService, never()).recordTag(any(), any(), any());
     }
 

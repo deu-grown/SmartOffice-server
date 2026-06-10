@@ -56,7 +56,7 @@ class AccessLogServiceIntegrationTest extends AbstractContainerTest {
     }
 
     @Test
-    @DisplayName("등록되지 않은 카드 태그 시 DENIED 결과가 반환되고 로그가 저장되지 않는다")
+    @DisplayName("등록되지 않은 카드 태그 시 DENIED 결과가 반환되고 user/card NULL 로 로그가 저장된다")
     void processTag_unregisteredCard_denied() {
         // Given
         TagEventRequest request = TagEventRequest.builder()
@@ -71,11 +71,16 @@ class AccessLogServiceIntegrationTest extends AbstractContainerTest {
         // Then
         assertThat(response.getAuthResult()).isEqualTo("DENIED");
         assertThat(response.getDenyReason()).isEqualTo("등록되지 않은 카드");
-        
-        // 등록되지 않은 카드는 현재 로직상 DB에 저장하지 않음 (AccessLog 테이블에 user_id, card_id가 NOT NULL이기 때문)
-        boolean exists = accessLogRepository.findAll().stream()
-                .anyMatch(l -> "UNKNOWN-CARD-UID".equals(l.getReadUid()));
-        assertThat(exists).isFalse();
+
+        // V23 로 user_id/card_id NULL 허용 → 미등록 카드도 출입 시도 이력으로 저장된다(user/card 는 NULL).
+        AccessLog saved = accessLogRepository.findAll().stream()
+                .filter(l -> "UNKNOWN-CARD-UID".equals(l.getReadUid()))
+                .findFirst()
+                .orElse(null);
+        assertThat(saved).isNotNull();
+        assertThat(saved.getAuthResult()).isEqualTo("DENIED");
+        assertThat(saved.getUser()).isNull();
+        assertThat(saved.getCard()).isNull();
     }
 
     @Test

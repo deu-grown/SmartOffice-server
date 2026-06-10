@@ -46,6 +46,20 @@ public class AccessLogService {
         NfcCard card = nfcCardRepository.findByCardUidWithUser(request.getUid()).orElse(null);
 
         if (card == null) {
+            // 미등록 카드도 출입 시도 이력으로 남긴다(user/card 는 NULL, 등록 거부와 동일하게 DENIED).
+            AccessLog unregisteredLog = AccessLog.builder()
+                    .user(null)
+                    .card(null)
+                    .device(device)
+                    .zone(device.getZone())
+                    .readUid(request.getUid())
+                    .direction(request.getDirection())
+                    .authResult("DENIED")
+                    .denyReason("등록되지 않은 카드")
+                    .taggedAt(taggedAt)
+                    .build();
+            accessLogRepository.save(unregisteredLog);
+
             return TagEventResponse.builder()
                     .authResult("DENIED")
                     .denyReason("등록되지 않은 카드")
