@@ -25,7 +25,7 @@ public interface AccessLogRepository extends JpaRepository<AccessLog, Long> {
 
     @Query("""
             SELECT a FROM AccessLog a
-            JOIN FETCH a.user
+            LEFT JOIN FETCH a.user
             JOIN FETCH a.device
             JOIN FETCH a.zone
             WHERE (:zoneId     IS NULL OR a.zone.zoneId   = :zoneId)

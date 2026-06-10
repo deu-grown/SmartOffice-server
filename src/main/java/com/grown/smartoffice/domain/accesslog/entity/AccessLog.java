@@ -26,12 +26,13 @@ public class AccessLog {
     @Column(name = "access_log_id")
     private Long accessLogId;
 
+    // 미등록 카드 태그도 DENIED 로 기록하므로 user/card 는 NULL 허용(등록 카드 거부는 채워 저장).
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false)
+    @JoinColumn(name = "user_id", nullable = true)
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "card_id", nullable = false)
+    @JoinColumn(name = "card_id", nullable = true)
     private NfcCard card;
 
     @ManyToOne(fetch = FetchType.LAZY)
