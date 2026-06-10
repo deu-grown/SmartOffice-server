@@ -30,6 +30,14 @@ public class DeviceController {
                 ApiResponse.success("정상 조회되었습니다.", deviceService.getAllDevices()));
     }
 
+    @Operation(summary = "조명 장치 목록 조회 [USER+]")
+    @GetMapping("/lights")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<List<LightDeviceResponse>>> getLightDevices() {
+        return ResponseEntity.ok(
+                ApiResponse.success("정상 조회되었습니다.", deviceService.getLightDevices()));
+    }
+
     @Operation(summary = "장치 등록 [ADMIN]")
     @PostMapping
     public ResponseEntity<ApiResponse<DeviceCreateResponse>> registerDevice(
