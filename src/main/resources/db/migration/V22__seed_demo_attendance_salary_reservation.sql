@@ -370,3 +370,91 @@ VALUES
     (9, 9, 1, 2, 'EMP009-CARD-UID-001', 'IN', 'DENIED', '분실 신고된 카드', '2026-06-10 09:12:00', NOW()),
     (10, 10, 1, 2, 'EMP010-CARD-UID-001', 'IN', 'DENIED', '분실 신고된 카드', '2026-06-11 09:20:00', NOW());
 
+-- ───────────────────────────────────────────────────────────────
+-- (6) 2026-05 월간집계 정합 보정
+--   본 파일이 추가한 5월 일별 근태(05-14~05-31)를 기존 5월 monthly_attendance
+--   (V5/V8/V18 시드)에 가산해 일별-월별 정합을 맞춘다. 대상 10명 모두 5월 행
+--   존재 확인됨(V5:1-4,6 / V8:7,8,11 / V18:9,10).
+--   주의: 가산(+=) UPDATE 라 Flyway 단일 적용 전제. 재실행 시 중복 가산 주의.
+-- ───────────────────────────────────────────────────────────────
+UPDATE monthly_attendance
+   SET monat_total_work_minutes = monat_total_work_minutes + 5478,
+       monat_overtime_minutes   = monat_overtime_minutes + 105,
+       late_count               = late_count + 1,
+       early_leave_count        = early_leave_count + 0,
+       absent_count             = absent_count + 1,
+       updated_at = NOW()
+ WHERE user_id = 1 AND monat_year = 2026 AND monat_month = 5;
+UPDATE monthly_attendance
+   SET monat_total_work_minutes = monat_total_work_minutes + 5358,
+       monat_overtime_minutes   = monat_overtime_minutes + 120,
+       late_count               = late_count + 1,
+       early_leave_count        = early_leave_count + 1,
+       absent_count             = absent_count + 1,
+       updated_at = NOW()
+ WHERE user_id = 2 AND monat_year = 2026 AND monat_month = 5;
+UPDATE monthly_attendance
+   SET monat_total_work_minutes = monat_total_work_minutes + 5870,
+       monat_overtime_minutes   = monat_overtime_minutes + 90,
+       late_count               = late_count + 2,
+       early_leave_count        = early_leave_count + 0,
+       absent_count             = absent_count + 0,
+       updated_at = NOW()
+ WHERE user_id = 3 AND monat_year = 2026 AND monat_month = 5;
+UPDATE monthly_attendance
+   SET monat_total_work_minutes = monat_total_work_minutes + 5291,
+       monat_overtime_minutes   = monat_overtime_minutes + 0,
+       late_count               = late_count + 1,
+       early_leave_count        = early_leave_count + 1,
+       absent_count             = absent_count + 1,
+       updated_at = NOW()
+ WHERE user_id = 4 AND monat_year = 2026 AND monat_month = 5;
+UPDATE monthly_attendance
+   SET monat_total_work_minutes = monat_total_work_minutes + 5416,
+       monat_overtime_minutes   = monat_overtime_minutes + 180,
+       late_count               = late_count + 1,
+       early_leave_count        = early_leave_count + 1,
+       absent_count             = absent_count + 1,
+       updated_at = NOW()
+ WHERE user_id = 6 AND monat_year = 2026 AND monat_month = 5;
+UPDATE monthly_attendance
+   SET monat_total_work_minutes = monat_total_work_minutes + 5976,
+       monat_overtime_minutes   = monat_overtime_minutes + 210,
+       late_count               = late_count + 2,
+       early_leave_count        = early_leave_count + 0,
+       absent_count             = absent_count + 0,
+       updated_at = NOW()
+ WHERE user_id = 7 AND monat_year = 2026 AND monat_month = 5;
+UPDATE monthly_attendance
+   SET monat_total_work_minutes = monat_total_work_minutes + 5412,
+       monat_overtime_minutes   = monat_overtime_minutes + 120,
+       late_count               = late_count + 1,
+       early_leave_count        = early_leave_count + 1,
+       absent_count             = absent_count + 1,
+       updated_at = NOW()
+ WHERE user_id = 8 AND monat_year = 2026 AND monat_month = 5;
+UPDATE monthly_attendance
+   SET monat_total_work_minutes = monat_total_work_minutes + 5845,
+       monat_overtime_minutes   = monat_overtime_minutes + 90,
+       late_count               = late_count + 1,
+       early_leave_count        = early_leave_count + 1,
+       absent_count             = absent_count + 0,
+       updated_at = NOW()
+ WHERE user_id = 9 AND monat_year = 2026 AND monat_month = 5;
+UPDATE monthly_attendance
+   SET monat_total_work_minutes = monat_total_work_minutes + 5342,
+       monat_overtime_minutes   = monat_overtime_minutes + 105,
+       late_count               = late_count + 1,
+       early_leave_count        = early_leave_count + 1,
+       absent_count             = absent_count + 1,
+       updated_at = NOW()
+ WHERE user_id = 10 AND monat_year = 2026 AND monat_month = 5;
+UPDATE monthly_attendance
+   SET monat_total_work_minutes = monat_total_work_minutes + 5331,
+       monat_overtime_minutes   = monat_overtime_minutes + 120,
+       late_count               = late_count + 1,
+       early_leave_count        = early_leave_count + 1,
+       absent_count             = absent_count + 1,
+       updated_at = NOW()
+ WHERE user_id = 11 AND monat_year = 2026 AND monat_month = 5;
+
