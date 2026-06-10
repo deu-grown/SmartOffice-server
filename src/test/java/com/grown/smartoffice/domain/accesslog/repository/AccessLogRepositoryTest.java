@@ -167,9 +167,16 @@ class AccessLogRepositoryTest extends RepositoryTestSupport {
         em.flush();
         em.clear();
 
-        var ins = accessLogRepository.findRecentWithUserAndZone("IN", PageRequest.of(0, 10));
+        // 페이지를 충분히 크게 잡아 전역 시드 출입로그(V22 등)가 섞여도 본 테스트 데이터가
+        // 결과에 포함되도록 한다. 전역 최신순 쿼리이므로 절대 위치가 아니라 "자기 데이터의
+        // 상대 순서"만 검증해 시드 데이터에 견고하게 만든다.
+        var ins = accessLogRepository.findRecentWithUserAndZone("IN", PageRequest.of(0, 1000));
         assertThat(ins).extracting(AccessLog::getDirection).containsOnly("IN");
-        // 최신순 — userB(zoneB) 가 더 최근
-        assertThat(ins.get(0).getUser().getEmployeeName()).isEqualTo("ALR-B");
+        // 최신순 — 본 테스트가 넣은 IN 로그 중 userB(now-1h)가 userA(now-3h)보다 먼저.
+        var ownNames = ins.stream()
+                .map(a -> a.getUser().getEmployeeName())
+                .filter(n -> n.equals("ALR-A") || n.equals("ALR-B"))
+                .toList();
+        assertThat(ownNames).containsExactly("ALR-B", "ALR-A");
     }
 }
