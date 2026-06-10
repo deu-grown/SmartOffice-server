@@ -2,6 +2,7 @@ package com.grown.smartoffice.domain.device.service;
 
 import com.grown.smartoffice.domain.device.dto.*;
 import com.grown.smartoffice.domain.device.entity.Device;
+import com.grown.smartoffice.domain.device.entity.DeviceStatus;
 import com.grown.smartoffice.domain.device.repository.DeviceRepository;
 import com.grown.smartoffice.domain.zone.entity.Zone;
 import com.grown.smartoffice.domain.zone.repository.ZoneRepository;
@@ -58,6 +59,13 @@ public class DeviceService {
     public List<DeviceListItemResponse> getAllDevices() {
         return deviceRepository.findAllWithZone().stream()
                 .map(DeviceListItemResponse::new)
+                .collect(Collectors.toList());
+    }
+
+    // 앱(USER+) 조명 제어 화면용 — ACTIVE 상태의 LIGHT 장치 목록 조회
+    public List<LightDeviceResponse> getLightDevices() {
+        return deviceRepository.findByDeviceTypeAndStatusWithZone("LIGHT", DeviceStatus.ACTIVE).stream()
+                .map(LightDeviceResponse::new)
                 .collect(Collectors.toList());
     }
 
